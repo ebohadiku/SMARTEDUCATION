@@ -17,7 +17,7 @@ python app.py
 
 Open http://127.0.0.1:5000
 
-No key? The app still runs in keyword mode (patient replies come from the case script).
+The app still runs in keyword mode (patient replies come from  case script).
 
 ## Files
 
