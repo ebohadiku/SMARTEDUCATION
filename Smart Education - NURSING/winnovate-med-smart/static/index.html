@@ -1,0 +1,1932 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Winnovate Med Smart</title>
+    <meta name="claude:search" content="Demo web app ." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* VOICE: calm, clinical, trustworthy — a teaching tool, not a toy
+   IDEA: the bedside monitor and the clinical chart
+   PICTURE: a live vitals monitor beside the patient conversation
+   COLOUR and TYPE: scrubs teal ground, white chart paper, coral for deterioration; IBM Plex Sans, Plex Mono for readings
+   LAYOUT: header + tab row; each tool opens mid-use, picture first */
+      :root {
+        color-scheme: light dark;
+        --bg: light-dark(#f4f7f7, #0c1a1d);
+        --card: light-dark(#fff, #13262a);
+        --ink: light-dark(#10282d, #e4eeef);
+        --mute: light-dark(#5a7175, #93aaae);
+        --line: light-dark(#d9e3e4, #24403f);
+        --teal: #0e6b73;
+        --teal2: light-dark(#d6ecee, #173f44);
+        --coral: #e5533d;
+        --ok: #1f9d6b;
+        --warn: #d98c12;
+        --mon: #081416;
+      }
+      :root[data-theme="light"] {
+        color-scheme: light;
+      }
+      :root[data-theme="dark"] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 "IBM Plex Sans",
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.1;
+        margin: 0;
+        text-wrap: balance;
+      }
+      h2 {
+        font-size: clamp(24px, 3vw, 32px);
+      }
+      h3 {
+        font-size: 18px;
+      }
+      button,
+      select,
+      input,
+      textarea {
+        font: inherit;
+        font-size: 16px;
+        color: inherit;
+      }
+      button {
+        min-height: 44px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        background: var(--card);
+        padding: 0 16px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      button.pri {
+        background: var(--teal);
+        color: #fff;
+        border-color: var(--teal);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      textarea:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #4fb3bd;
+        outline-offset: 2px;
+      }
+      select,
+      input,
+      textarea {
+        border: 1px solid var(--line);
+        background: var(--card);
+        border-radius: 10px;
+        padding: 10px 12px;
+        min-height: 44px;
+        width: 100%;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .mute {
+        color: var(--mute);
+        font-size: 14px;
+      }
+      .row {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      .grid2 {
+        display: grid;
+        gap: 18px;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      }
+      @media (max-width: 860px) {
+        .grid2 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      header {
+        background: var(--teal);
+        color: #fff;
+        padding: 22px max(5vw, 16px) 0;
+      }
+      header .top {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        max-width: 1240px;
+        margin: auto;
+      }
+      header h1 {
+        font-size: clamp(28px, 4vw, 40px);
+      }
+      .aipill {
+        background: rgba(255, 255, 255, 0.16);
+        border-radius: 99px;
+        padding: 6px 14px;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .aipill.on::before {
+        content: "● ";
+        color: #7ff0bd;
+      }
+      .aipill.off::before {
+        content: "● ";
+        color: #ffb3a6;
+      }
+      header p {
+        margin: 6px 0 0;
+        opacity: 0.85;
+        max-width: 60ch;
+      }
+      .mode {
+        display: flex;
+        background: rgba(255, 255, 255, 0.14);
+        border-radius: 12px;
+        padding: 4px;
+      }
+      .mode button {
+        background: transparent;
+        border: 0;
+        color: #fff;
+        min-height: 40px;
+      }
+      .mode button[aria-pressed="true"] {
+        background: #fff;
+        color: var(--teal);
+      }
+      nav {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+        max-width: 1240px;
+        margin: 18px auto 0;
+        scrollbar-width: none;
+      }
+      nav a {
+        flex: none;
+        color: #fff;
+        text-decoration: none;
+        padding: 12px 14px;
+        border-radius: 10px 10px 0 0;
+        font-weight: 600;
+        font-size: 15px;
+        opacity: 0.8;
+      }
+      nav a.on {
+        background: var(--bg);
+        color: var(--ink);
+        opacity: 1;
+      }
+      main {
+        max-width: 1240px;
+        margin: auto;
+        padding: 24px max(5vw, 16px) 48px;
+      }
+      section[data-view] {
+        display: none;
+      }
+      section[data-view].on {
+        display: block;
+      }
+      .lede {
+        margin: 6px 0 18px;
+        color: var(--mute);
+        max-width: 70ch;
+      }
+      .note {
+        font-size: 13px;
+        color: var(--mute);
+        margin-top: 22px;
+      }
+    </style>
+    <header>
+      <div class="top">
+        <div>
+          <h1>Winnovate Med Smart</h1>
+          <p></p>
+        </div>
+        <span class="aipill" id="aiPill">Checking AI...</span>
+      </div>
+      <nav id="nav">
+        <a href="#patient">Virtual patients</a
+        ><a href="#learning">Personalised learning</a
+        ><a href="#assessment">Skills assessment</a
+        ><a href="#scenarios">Scenario builder</a
+        ><a href="#communication"> Communication</a
+        ><a href="#analytics"> Class analytics</a
+        ><a href="#admin">Admin assistant</a>
+      </nav>
+    </header>
+    <main>
+      <style>
+        .chatwrap {
+          display: grid;
+          gap: 18px;
+          grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+        }
+        @media (max-width: 860px) {
+          .chatwrap {
+            grid-template-columns: minmax(0, 1fr);
+          }
+          .monitor {
+            order: -1;
+          }
+        }
+        .log {
+          height: 380px;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 4px 2px;
+        }
+        .msg {
+          max-width: 85%;
+          padding: 10px 14px;
+          border-radius: 14px;
+          white-space: pre-wrap;
+        }
+        .msg.p {
+          background: var(--teal2);
+          align-self: flex-start;
+          border-bottom-left-radius: 4px;
+        }
+        .msg.s {
+          background: var(--teal);
+          color: #fff;
+          align-self: flex-end;
+          border-bottom-right-radius: 4px;
+        }
+        .msg.sys {
+          align-self: center;
+          font-size: 13px;
+          color: var(--mute);
+          background: none;
+          text-align: center;
+        }
+        .compose {
+          display: flex;
+          gap: 8px;
+          margin-top: 12px;
+        }
+        .compose input {
+          flex: 1;
+        }
+        .mic[aria-pressed="true"] {
+          background: var(--coral);
+          color: #fff;
+          border-color: var(--coral);
+        }
+        .monitor {
+          background: var(--mon);
+          color: #d8f3f0;
+          border-radius: 16px;
+          padding: 18px;
+          border: 1px solid #1d3a3d;
+        }
+        .monitor h3 {
+          color: #fff;
+        }
+        .vit {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+          margin: 14px 0;
+        }
+        .v {
+          background: #0f2326;
+          border-radius: 10px;
+          padding: 10px 12px;
+        }
+        .v small {
+          display: block;
+          font-size: 12px;
+          color: #8fb3b0;
+        }
+        .v b {
+          font:
+            600 30px/1.1 "IBM Plex Mono",
+            monospace;
+          color: #5ff0c8;
+          transition: color 0.4s;
+        }
+        .v b.bad {
+          color: #ff7a66;
+        }
+        .stat {
+          display: inline-block;
+          padding: 4px 10px;
+          border-radius: 99px;
+          font-size: 13px;
+          font-weight: 600;
+          background: #1f9d6b33;
+          color: #7ff0bd;
+        }
+        .stat.w {
+          background: #e5533d33;
+          color: #ff9a88;
+          animation: pulse 1.2s infinite;
+        }
+        .stat.i {
+          background: #4fb3bd33;
+          color: #9fe3ea;
+        }
+        @keyframes pulse {
+          50% {
+            opacity: 0.55;
+          }
+        }
+        .meter {
+          height: 10px;
+          background: #0f2326;
+          border-radius: 99px;
+          overflow: hidden;
+          margin: 8px 0;
+        }
+        .meter i {
+          display: block;
+          height: 100%;
+          background: #5ff0c8;
+          transition: width 0.5s;
+        }
+        .chk {
+          list-style: none;
+          padding: 0;
+          margin: 8px 0 0;
+          font-size: 14px;
+        }
+        .chk li {
+          padding: 4px 0 4px 24px;
+          position: relative;
+          color: #8fb3b0;
+        }
+        .chk li::before {
+          content: "";
+          position: absolute;
+          left: 2px;
+          top: 10px;
+          width: 10px;
+          height: 10px;
+          border-radius: 50%;
+          border: 2px solid #44605f;
+        }
+        .chk li.d {
+          color: #d8f3f0;
+        }
+        .chk li.d::before {
+          background: #5ff0c8;
+          border-color: #5ff0c8;
+        }
+      </style>
+      <section data-view="patient">
+        <h2>AI-powered virtual patients</h2>
+        <p class="lede">
+          Students interview a simulated patient by voice or text. Miss a
+          warning sign and the patient deteriorates on the monitor. Instructors
+          only step in when the system flags a problem.
+        </p>
+        <div id="chatPatient"></div>
+      </section>
+
+      <section data-view="communication">
+        <h2>Communication training</h2>
+        <p class="lede">
+          Practise with patients who are anxious, confused, angry or have
+          limited English. The calm meter rises when the student shows empathy,
+          explains clearly and checks understanding.
+        </p>
+        <div id="chatComm"></div>
+      </section>
+
+      <style>
+        .rep {
+          display: grid;
+          gap: 14px;
+        }
+        .score {
+          font:
+            600 56px/1 "IBM Plex Mono",
+            monospace;
+          color: var(--teal);
+        }
+        .steps {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+        }
+        .steps li {
+          display: flex;
+          gap: 10px;
+          padding: 10px 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .steps .t {
+          flex: none;
+          width: 22px;
+          height: 22px;
+          border-radius: 50%;
+          display: grid;
+          place-items: center;
+          font-size: 13px;
+          font-weight: 700;
+          color: #fff;
+        }
+        .t.y {
+          background: var(--ok);
+        }
+        .t.n {
+          background: var(--coral);
+        }
+        .out {
+          white-space: pre-wrap;
+          background: var(--teal2);
+          border-radius: 10px;
+          padding: 14px;
+          margin-top: 10px;
+        }
+      </style>
+      <section data-view="assessment">
+        <h2>Automated skills assessment</h2>
+        <p class="lede">
+          After each session the system checks which critical steps were done or
+          missed and drafts a report for the instructor to review.
+        </p>
+        <div class="grid2">
+          <div class="card rep" id="repCard"></div>
+          <div class="card">
+            <h3>Feedback for the student</h3>
+            <p class="mute">
+              Generated from the transcript. The instructor reviews it before it
+              is shared.
+            </p>
+            <div class="row">
+              <button class="pri" id="fbBtn">Generate feedback</button
+              ><button id="fbCopy">Copy report</button>
+            </div>
+            <div class="out" id="fbOut">
+              Run a virtual patient session first, then generate feedback here.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <style>
+        .form {
+          display: grid;
+          gap: 12px;
+          grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        }
+        .form label {
+          font-size: 14px;
+          font-weight: 600;
+          display: grid;
+          gap: 4px;
+        }
+        .case h3 {
+          font-size: 22px;
+          margin-bottom: 6px;
+        }
+        .case dl {
+          display: grid;
+          grid-template-columns: 8em minmax(0, 1fr);
+          gap: 6px 12px;
+          margin: 12px 0;
+        }
+        .case dt {
+          color: var(--mute);
+          font-size: 14px;
+        }
+        .case dd {
+          margin: 0;
+        }
+      </style>
+      <section data-view="scenarios">
+        <h2>Lesson and scenario generation</h2>
+        <p class="lede">
+          Instructors describe a topic and get a complete clinical case:
+          history, vitals, expected actions and debrief questions. Approved
+          cases go straight into practice.
+        </p>
+        <div class="card">
+          <div class="form">
+            <label
+              >Topic<input id="gTopic" value="Post-operative hemorrhage"
+            /></label>
+            <label
+              >Setting<select id="gSet">
+                <option>Surgical ward</option>
+                <option>Emergency department</option>
+                <option>Long-term care</option>
+                <option>Community clinic</option>
+                <option>Pediatric unit</option>
+              </select></label
+            >
+            <label
+              >Student level<select id="gLvl">
+                <option>Year 1</option>
+                <option selected>Year 2</option>
+                <option>Year 3</option>
+                <option>Year 4</option>
+              </select></label
+            >
+          </div>
+          <div class="row" style="margin-top: 12px">
+            <button class="pri" id="gBtn">Generate scenario</button
+            ><span class="mute" id="gMsg"></span>
+          </div>
+        </div>
+        <div class="card case" id="gOut" style="margin-top: 18px" hidden></div>
+      </section>
+
+      <style>
+        .bars {
+          display: grid;
+          gap: 10px;
+        }
+        .bar {
+          display: grid;
+          grid-template-columns: minmax(0, 12em) minmax(0, 1fr) 3em;
+          gap: 10px;
+          align-items: center;
+          font-size: 14px;
+        }
+        .bar .tr {
+          height: 14px;
+          background: var(--teal2);
+          border-radius: 99px;
+          overflow: hidden;
+        }
+        .bar .tr i {
+          display: block;
+          height: 100%;
+          border-radius: 99px;
+          background: var(--teal);
+        }
+        .bar .tr i.lo {
+          background: var(--coral);
+        }
+        .bar .tr i.mid {
+          background: var(--warn);
+        }
+        .bar b {
+          text-align: right;
+          font-family: "IBM Plex Mono", monospace;
+        }
+        .recs {
+          display: grid;
+          gap: 10px;
+          margin-top: 10px;
+        }
+        .rec {
+          border: 1px solid var(--line);
+          border-radius: 12px;
+          padding: 12px;
+        }
+        @media (max-width: 520px) {
+          .bar {
+            grid-template-columns: minmax(0, 1fr) 3em;
+          }
+          .bar .tr {
+            grid-column: 1/-1;
+            order: 3;
+          }
+        }
+      </style>
+      <section data-view="learning">
+        <h2>Personalised learning</h2>
+        <p class="lede">
+          Each student's weakest competencies drive what they practise next,
+          without the instructor building a plan by hand.
+        </p>
+        <div class="grid2">
+          <div class="card">
+            <label class="mute" for="lStu">Student</label
+            ><select id="lStu"></select>
+            <div class="bars" id="lBars" style="margin-top: 16px"></div>
+          </div>
+          <div class="card">
+            <h3>Recommended next steps</h3>
+            <div class="recs" id="lRecs"></div>
+            <div class="row" style="margin-top: 14px">
+              <button class="pri" id="lPlan">Write a study plan</button>
+            </div>
+            <div class="out" id="lOut" hidden></div>
+          </div>
+        </div>
+        <p class="note">Sample students and scores, made up for this demo.</p>
+      </section>
+
+      <style>
+        .heat {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 14px;
+        }
+        .heat th,
+        .heat td {
+          padding: 8px;
+          border-bottom: 1px solid var(--line);
+          text-align: right;
+        }
+        .heat th:first-child,
+        .heat td:first-child {
+          text-align: left;
+        }
+        .heat td.c {
+          font-family: "IBM Plex Mono", monospace;
+          font-weight: 600;
+        }
+        .big {
+          font-size: clamp(22px, 2.6vw, 28px);
+          font-weight: 700;
+          line-height: 1.2;
+        }
+      </style>
+      <section data-view="analytics">
+        <h2>Student performance analytics</h2>
+        <p class="lede">
+          Recurring weaknesses across the clinical group, so the instructor
+          knows what to focus on before the next shift.
+        </p>
+        <div class="card" style="margin-bottom: 18px">
+          <p class="mute" style="margin: 0">Focus for the next shift</p>
+          <p class="big" id="aFocus" style="margin: 6px 0 0"></p>
+        </div>
+        <div class="grid2">
+          <div class="card">
+            <h3>Class average by competency</h3>
+            <div class="bars" id="aBars" style="margin-top: 14px"></div>
+          </div>
+          <div class="card scroll">
+            <h3>Every student, every competency</h3>
+            <table class="heat" id="aHeat" style="margin-top: 10px"></table>
+          </div>
+        </div>
+        <p class="note">Sample students and scores, made up for this demo.</p>
+      </section>
+
+      <style>
+        .prog {
+          height: 8px;
+          background: var(--teal2);
+          border-radius: 99px;
+          overflow: hidden;
+          min-width: 80px;
+        }
+        .prog i {
+          display: block;
+          height: 100%;
+          background: var(--teal);
+        }
+      </style>
+      <section data-view="admin">
+        <h2>Administrative assistance</h2>
+        <p class="lede">
+          Instructors dictate quick notes after a shift and get a draft
+          competency evaluation to review and sign, instead of writing it from
+          scratch.
+        </p>
+        <div class="grid2">
+          <div class="card">
+            <h3>Draft an evaluation</h3>
+            <div class="form" style="margin-top: 12px">
+              <label>Student<select id="eStu"></select></label>
+            </div>
+            <label
+              class="mute"
+              for="eNotes"
+              style="display: block; margin-top: 12px"
+              >Shift notes</label
+            >
+            <textarea id="eNotes" rows="4">
+Good rapport with patient, explained procedures well. Slow to recheck vitals after giving pain med. Needs reminder on hand hygiene before entering room.</textarea
+            >
+            <div class="row" style="margin-top: 10px">
+              <button class="mic" id="eMic" aria-pressed="false" hidden>
+                Dictate</button
+              ><button class="pri" id="eBtn">Draft evaluation</button
+              ><button id="eCopy">Copy</button>
+            </div>
+            <textarea
+              id="eOut"
+              rows="10"
+              style="margin-top: 12px"
+              aria-label="Draft evaluation"
+              placeholder="The draft evaluation appears here for you to edit."
+            ></textarea>
+          </div>
+          <div class="card">
+            <h3>Placement records</h3>
+            <div class="scroll">
+              <table
+                class="heat stack"
+                id="pTab"
+                style="margin-top: 10px"
+              ></table>
+            </div>
+            <div class="row" style="margin-top: 14px">
+              <button class="pri" id="sBtn">Summarise group progress</button>
+            </div>
+            <div class="out" id="sOut" hidden></div>
+          </div>
+        </div>
+        <p class="note">
+          Sample students, notes and placement records, made up for this demo.
+        </p>
+      </section>
+    </main>
+    <style>
+      @media (max-width: 600px) {
+        table {
+          font-size: 13px;
+        }
+        .stack thead {
+          display: none;
+        }
+        .stack tr {
+          display: grid;
+          padding-block: 10px;
+        }
+        .stack td {
+          display: flow-root;
+          border: 0;
+          padding: 3px 0;
+          padding-inline-start: 8em;
+          text-align: start;
+        }
+        .stack td::before {
+          content: attr(data-l);
+          float: inline-start;
+          width: 7.5em;
+          margin-inline-start: -8em;
+          white-space: normal;
+        }
+        .stack td:empty {
+          display: none;
+        }
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+    </style>
+    <script>
+      new MutationObserver(() => {
+        for (const c of document.querySelectorAll(".stack td:not([data-l])")) {
+          let i = 0,
+            p = c;
+          while ((p = p.previousElementSibling)) i += p.colSpan;
+          c.dataset.l = c.closest("table").rows[0].cells[i]?.textContent || "";
+        }
+      }).observe(document, { childList: true, subtree: true });
+    </script>
+    <script>
+      {
+        const $ = (s) => document.querySelector(s);
+        const esc = (s) =>
+          String(s ?? "").replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+        let DICT = null,
+          TTS = null,
+          lastSession = null,
+          activeInput = null;
+
+        // ---------- data ----------
+        const CASES = {
+          sepsis: {
+            title: "Post-op fever (sepsis risk)",
+            name: "Daniel Okafor, 68",
+            setting: "Surgical ward, day 2 after bowel surgery",
+            open: "I feel awful... hot, then cold, and I can't think straight. Is it night already?",
+            v: { hr: 112, sbp: 102, dbp: 64, rr: 24, spo2: 94, temp: 38.9 },
+            critical: ["vitals", "escalate"],
+            actions: [
+              {
+                id: "vitals",
+                label: "Took a full set of vital signs",
+                kw: [
+                  "vital",
+                  "blood pressure",
+                  "temperature",
+                  "pulse",
+                  "heart rate",
+                  "respirat",
+                  "sats",
+                  "spo2",
+                  "oxygen",
+                ],
+                say: "Go ahead... my heart's racing, I can feel it pounding.",
+              },
+              {
+                id: "history",
+                label: "Assessed pain and symptoms",
+                kw: [
+                  "pain",
+                  "hurt",
+                  "how long",
+                  "when did",
+                  "symptom",
+                  "how do you feel",
+                  "how are you feeling",
+                  "urine",
+                  "pee",
+                ],
+                say: "My belly hurts near the cut, worse than yesterday. And I've hardly peed at all today.",
+              },
+              {
+                id: "wound",
+                label: "Inspected the surgical wound",
+                kw: ["wound", "incision", "dressing", "cut"],
+                say: "It's red and leaking something... it smells a bit, sorry.",
+              },
+              {
+                id: "escalate",
+                label: "Escalated to the physician or rapid response team",
+                kw: [
+                  "doctor",
+                  "physician",
+                  "rapid response",
+                  "escalate",
+                  "call the",
+                  "notify",
+                  "resident",
+                  "sbar",
+                  "charge nurse",
+                ],
+                say: "Okay... thank you. Please don't leave me too long.",
+              },
+              {
+                id: "fluids",
+                label:
+                  "Prepared for IV fluids, cultures and lactate per protocol",
+                kw: ["fluid", "iv", "culture", "lactate", "sepsis protocol"],
+                say: "Whatever you think will help, nurse.",
+              },
+            ],
+            worse: [
+              "I'm so dizzy... everything's spinning.",
+              "I can't catch my breath properly.",
+              "Why is it so cold in here?",
+            ],
+          },
+          chest: {
+            title: "Chest pain on the cardiac unit",
+            name: "Linda Chen, 57",
+            setting: "Cardiac step-down unit",
+            open: "There's this pressure in my chest. It started while I was walking to the bathroom.",
+            v: { hr: 104, sbp: 158, dbp: 94, rr: 22, spo2: 93, temp: 36.8 },
+            critical: ["ecg", "escalate"],
+            actions: [
+              {
+                id: "pain",
+                label: "Assessed the pain (location, radiation, severity)",
+                kw: [
+                  "pain",
+                  "scale",
+                  "where",
+                  "radiat",
+                  "describe",
+                  "spread",
+                  "arm",
+                  "jaw",
+                  "out of 10",
+                ],
+                say: "It's crushing, like a weight on my chest. It goes into my left arm and my jaw. Maybe 8 out of 10.",
+              },
+              {
+                id: "vitals",
+                label: "Took vital signs",
+                kw: [
+                  "vital",
+                  "blood pressure",
+                  "pulse",
+                  "heart rate",
+                  "respirat",
+                  "temperature",
+                ],
+                say: "Okay. I'm sweating a lot, is that normal?",
+              },
+              {
+                id: "ecg",
+                label: "Obtained a 12-lead ECG / cardiac monitoring",
+                kw: ["ecg", "ekg", "12-lead", "12 lead", "monitor", "cardiac"],
+                say: "Those sticky pads again? Okay, go ahead.",
+              },
+              {
+                id: "oxygen",
+                label: "Checked oxygen saturation and applied oxygen if needed",
+                kw: ["oxygen", "o2", "sats", "saturation", "nasal"],
+                say: "That helps a tiny bit, I think.",
+              },
+              {
+                id: "escalate",
+                label: "Escalated to the physician or rapid response team",
+                kw: [
+                  "doctor",
+                  "physician",
+                  "rapid response",
+                  "escalate",
+                  "notify",
+                  "call the",
+                  "resident",
+                  "sbar",
+                  "charge nurse",
+                ],
+                say: "Please hurry... I'm scared this is a heart attack.",
+              },
+            ],
+            worse: [
+              "The pain's getting worse... I feel sick.",
+              "I feel like I might pass out.",
+              "My arm's going numb.",
+            ],
+          },
+          hypo: {
+            title: "Shaky and sweaty (type 1 diabetes)",
+            name: "Sam Rivera, 34",
+            setting: "Medical ward, late afternoon",
+            open: "Sorry... I'm really shaky and sweaty. I feel weird, kind of foggy.",
+            v: { hr: 108, sbp: 124, dbp: 78, rr: 18, spo2: 98, temp: 36.6 },
+            critical: ["glucose", "treat"],
+            actions: [
+              {
+                id: "glucose",
+                label: "Checked capillary blood glucose",
+                kw: [
+                  "glucose",
+                  "sugar",
+                  "finger",
+                  "capillary",
+                  "bg",
+                  "poc",
+                  "glucometer",
+                  "meter",
+                ],
+                say: "Go ahead and poke me... (The meter reads 2.9 mmol/L.)",
+              },
+              {
+                id: "history",
+                label: "Asked about insulin and last meal",
+                kw: ["insulin", "eat", "meal", "lunch", "food", "last ate"],
+                say: "I took my usual insulin this morning but I missed lunch for a meeting.",
+              },
+              {
+                id: "treat",
+                label: "Gave 15 g fast-acting carbohydrate per protocol",
+                kw: [
+                  "juice",
+                  "glucose tab",
+                  "dextrose",
+                  "sugar drink",
+                  "carb",
+                  "15 g",
+                  "15g",
+                  "candy",
+                  "glucose gel",
+                ],
+                say: "Thanks... that juice tastes amazing right now.",
+              },
+              {
+                id: "recheck",
+                label: "Planned to recheck glucose in 15 minutes",
+                kw: [
+                  "recheck",
+                  "check again",
+                  "15 minutes",
+                  "repeat",
+                  "again in",
+                ],
+                say: "Okay. I'm already feeling a little clearer.",
+              },
+            ],
+            worse: [
+              "I... what was the question? I can't think.",
+              "My hands won't stop shaking.",
+              "I feel like I'm going to faint.",
+            ],
+          },
+        };
+        const PERSONAS = {
+          anxious: {
+            title: "Anxious about a biopsy result",
+            name: "Maria, 45",
+            open: "Nobody is telling me anything! Is it cancer? I knew it, I just knew it...",
+            actions: [
+              {
+                id: "empathy",
+                label: "Acknowledged her feelings",
+                kw: [
+                  "understand",
+                  "must be",
+                  "sounds",
+                  "frighten",
+                  "scary",
+                  "worried",
+                  "sorry",
+                  "hear you",
+                ],
+                say: "...Yes. I'm terrified. Thank you for saying that.",
+              },
+              {
+                id: "explain",
+                label: "Explained what happens next in plain language",
+                kw: [
+                  "explain",
+                  "going to",
+                  "next step",
+                  "plan",
+                  "the doctor will",
+                  "results will",
+                ],
+                say: "Okay. So the doctor will come and go through it with me? When?",
+              },
+              {
+                id: "check",
+                label: "Checked her understanding",
+                kw: [
+                  "make sense",
+                  "any questions",
+                  "tell me back",
+                  "understand what",
+                  "clear",
+                ],
+                say: "I think so. Can you stay until the doctor comes?",
+              },
+              {
+                id: "support",
+                label: "Offered support (family, staying with her)",
+                kw: [
+                  "stay with",
+                  "someone with you",
+                  "family",
+                  "call someone",
+                  "support",
+                ],
+                say: "Could you call my sister? That would really help.",
+              },
+            ],
+          },
+          confused: {
+            title: "Confused at night",
+            name: "Harold Grant, 82",
+            open: "Where's my wife? I need to get home before the shop closes.",
+            actions: [
+              {
+                id: "orient",
+                label: "Gently re-oriented him",
+                kw: [
+                  "hospital",
+                  "you are in",
+                  "my name is",
+                  "nurse",
+                  "today is",
+                  "it is night",
+                ],
+                say: "The hospital? Oh... why am I here?",
+              },
+              {
+                id: "empathy",
+                label: "Validated his feelings without arguing",
+                kw: [
+                  "understand",
+                  "miss her",
+                  "worried",
+                  "must be",
+                  "sounds",
+                  "sorry",
+                ],
+                say: "She always looks after me, you know. Fifty-two years.",
+              },
+              {
+                id: "safety",
+                label: "Kept him safe (call bell, bed low, stay nearby)",
+                kw: [
+                  "call bell",
+                  "safe",
+                  "bed",
+                  "stay",
+                  "help you",
+                  "walk with",
+                ],
+                say: "All right. You'll stay close?",
+              },
+              {
+                id: "check",
+                label: "Used short, simple questions",
+                kw: ["are you", "do you", "would you like", "can i"],
+                say: "Yes... a cup of tea would be nice.",
+              },
+            ],
+          },
+          angry: {
+            title: "Angry about waiting",
+            name: "Kevin, 39",
+            open: "Four hours! I've been sitting here four hours and nobody cares!",
+            actions: [
+              {
+                id: "empathy",
+                label: "Acknowledged his frustration",
+                kw: [
+                  "understand",
+                  "frustrat",
+                  "sorry",
+                  "long wait",
+                  "hear you",
+                  "must be",
+                  "fair",
+                ],
+                say: "...Yeah. It is frustrating. My dad is really sick.",
+              },
+              {
+                id: "calm",
+                label: "Stayed calm and non-confrontational",
+                kw: ["let's", "together", "help you", "take a", "calm", "sit"],
+                say: "Fine. I just want someone to look at him.",
+              },
+              {
+                id: "explain",
+                label: "Explained the delay and plan honestly",
+                kw: [
+                  "explain",
+                  "because",
+                  "triage",
+                  "next",
+                  "going to",
+                  "plan",
+                  "the doctor",
+                ],
+                say: "Okay, so he's next? That's all I needed to know.",
+              },
+              {
+                id: "check",
+                label: "Checked if he had other questions",
+                kw: ["questions", "anything else", "make sense", "understand"],
+                say: "No, that's it. Thanks... sorry I yelled.",
+              },
+            ],
+          },
+          language: {
+            title: "Limited English",
+            name: "Mrs. Nguyen, 70",
+            open: "Pain... here. Much pain. Sorry, English small.",
+            actions: [
+              {
+                id: "interp",
+                label: "Arranged a professional interpreter",
+                kw: ["interpreter", "translat", "language line", "vietnamese"],
+                say: "(Through the interpreter) Thank you. The pain is in my stomach, since this morning.",
+              },
+              {
+                id: "simple",
+                label: "Used short words and gestures",
+                kw: ["point", "show me", "where", "here?", "yes or no"],
+                say: "Here. *points to lower right abdomen* Yes.",
+              },
+              {
+                id: "scale",
+                label: "Used a visual pain scale",
+                kw: ["scale", "number", "0 to 10", "faces", "how much"],
+                say: "*points to 7 on the faces scale*",
+              },
+              {
+                id: "check",
+                label: "Confirmed understanding (teach-back)",
+                kw: [
+                  "show me",
+                  "tell me back",
+                  "understand",
+                  "okay?",
+                  "make sense",
+                ],
+                say: "Yes. Understand. Thank you.",
+              },
+            ],
+          },
+        };
+        const COMP = [
+          "Patient assessment",
+          "Recognising deterioration",
+          "Medication safety",
+          "Communication",
+          "Infection control",
+          "Documentation",
+        ];
+        const STU = [
+          ["Aisha Bello", [82, 61, 77, 88, 70, 74]],
+          ["Jordan Lee", [71, 48, 69, 75, 83, 62]],
+          ["Priya Nair", [90, 79, 85, 92, 88, 81]],
+          ["Marcus Brown", [64, 52, 58, 70, 66, 55]],
+          ["Sofia Rossi", [78, 66, 81, 59, 74, 79]],
+          ["Ethan Clarke", [69, 57, 72, 80, 61, 68]],
+          ["Mei Wong", [86, 74, 63, 84, 90, 77]],
+          ["Daniel Osei", [73, 55, 79, 68, 72, 60]],
+        ].map(([n, s], i) => ({
+          n,
+          s,
+          unit: [
+            "4 West Surgical",
+            "Cardiac Step-down",
+            "4 West Surgical",
+            "Medical 6",
+            "Cardiac Step-down",
+            "Medical 6",
+            "4 West Surgical",
+            "Medical 6",
+          ][i],
+          h: [96, 72, 104, 64, 88, 80, 100, 76][i],
+        }));
+        const REC = {
+          "Patient assessment":
+            "Head-to-toe assessment drill with a virtual patient",
+          "Recognising deterioration":
+            "Virtual patient: Post-op fever (sepsis risk)",
+          "Medication safety":
+            "Medication rights quiz with high-alert drug scenarios",
+          Communication:
+            "Communication practice: Anxious about a biopsy result",
+          "Infection control": "Hand hygiene and PPE sequence check",
+          Documentation: "SBAR handover practice with feedback",
+        };
+
+        // ---------- AI helper ----------
+        // every AI call goes to app.py, which holds the API key
+        async function api(path, body) {
+          const r = await fetch("/api/" + path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(body),
+          });
+          const d = await r.json();
+          if (!r.ok) throw new Error(d.error || "request failed");
+          return d;
+        }
+        const write = async (body) => (await api("write", body)).text;
+
+        // ---------- chat engine ----------
+        function makeChat(root, kind) {
+          const list = kind === "clinical" ? CASES : PERSONAS;
+          root.innerHTML = `<div class="chatwrap"><div class="card"><div class="row" style="justify-content:space-between"><select class="pick" aria-label="Case" style="max-width:360px">${Object.entries(
+            list,
+          )
+            .map(([k, c]) => `<option value="${k}">${esc(c.title)}</option>`)
+            .join(
+              "",
+            )}</select><div class="row"><label class="row mute"><input type="checkbox" class="spk" style="width:20px;min-height:20px"> Patient speaks aloud</label><button class="rst">Restart</button></div></div>
+ <div class="log" aria-live="polite" style="margin-top:12px"></div><form class="compose"><input placeholder="Type what you would say or do..." aria-label="Your response"><button type="button" class="mic" aria-pressed="false" hidden>Speak</button><button class="pri">Send</button></form></div>
+ <aside class="monitor"></aside></div>`;
+          const q = (s) => root.querySelector(s),
+            log = q(".log"),
+            inp = q("input:not([type])"),
+            mic = q(".mic"),
+            mon = q(".monitor"),
+            pick = q(".pick");
+          let c,
+            st,
+            busy = false;
+          const add = (who, t) => {
+            const d = document.createElement("div");
+            d.className = "msg " + who;
+            d.textContent = t;
+            log.append(d);
+            log.scrollTop = log.scrollHeight;
+          };
+          function draw() {
+            const done = c.actions
+              .map(
+                (a) =>
+                  `<li class="${st.done.has(a.id) ? "d" : ""}">${esc(a.label)}</li>`,
+              )
+              .join("");
+            if (kind === "clinical") {
+              const v = st.v,
+                b = (x, lim, dir) => (dir > 0 ? x > lim : x < lim);
+              mon.innerHTML = `<h3>${esc(c.name)}</h3><div style="font-size:13px;color:#8fb3b0">${esc(c.setting)}</div><div class="vit">
+   <div class="v"><small>Heart rate</small><b class="${b(v.hr, 110, 1) ? "bad" : ""}">${v.hr}</b></div><div class="v"><small>Blood pressure</small><b class="${b(v.sbp, 95, -1) || v.sbp > 160 ? "bad" : ""}">${v.sbp}/${v.dbp}</b></div>
+   <div class="v"><small>Resp. rate</small><b class="${b(v.rr, 22, 1) ? "bad" : ""}">${v.rr}</b></div><div class="v"><small>SpO₂ %</small><b class="${b(v.spo2, 94, -1) ? "bad" : ""}">${v.spo2}</b></div>
+   <div class="v" style="grid-column:1/-1"><small>Temperature °C</small><b class="${v.temp >= 38 ? "bad" : ""}">${v.temp.toFixed(1)}</b></div></div>
+   <span class="stat ${st.status === "Worsening" ? "w" : st.status === "Improving" ? "i" : ""}">${st.status}</span><ul class="chk">${done}</ul>`;
+            } else
+              mon.innerHTML = `<h3>${esc(c.name)}</h3><div style="font-size:13px;color:#8fb3b0">${esc(c.title)}</div><p style="margin:16px 0 0;font-size:14px">Calm meter</p><div class="meter"><i style="width:${st.calm}%"></i></div><span class="stat ${st.calm < 35 ? "w" : st.calm > 70 ? "i" : ""}">${st.calm < 35 ? "Distressed" : st.calm > 70 ? "Settled" : "Uneasy"}</span><ul class="chk">${done}</ul>`;
+          }
+          function start() {
+            c = list[pick.value];
+            st = {
+              done: new Set(),
+              turn: 0,
+              v: { ...(c.v || {}) },
+              status: "Stable",
+              calm: 20,
+              log: [],
+            };
+            log.innerHTML = "";
+            add(
+              "sys",
+              kind === "clinical"
+                ? `You are the student nurse caring for ${c.name}. ${c.setting}.`
+                : `Respond to ${c.name}.`,
+            );
+            say(c.open);
+            draw();
+          }
+          function say(t) {
+            add("p", t);
+            st.log.push({ role: "patient", text: t });
+            if (q(".spk").checked && TTS) TTS.speak(t).catch(() => {});
+          }
+          function tick(newIds) {
+            newIds.forEach((id) => st.done.add(id));
+            st.turn++;
+            if (kind === "clinical") {
+              const v = st.v,
+                ok = c.critical.every((id) => st.done.has(id)),
+                hit = c.critical.some((id) => st.done.has(id));
+              if (ok) {
+                v.hr = Math.max(88, v.hr - 6);
+                v.rr = Math.max(18, v.rr - 1);
+                v.spo2 = Math.min(97, v.spo2 + 1);
+                v.sbp =
+                  v.sbp < 110 ? v.sbp + 5 : v.sbp > 140 ? v.sbp - 5 : v.sbp;
+                st.status = "Improving";
+                return null;
+              }
+              if ((st.turn >= 3 && !hit) || st.turn >= 5) {
+                v.hr += 6;
+                v.rr += 2;
+                v.spo2 -= 1;
+                v.sbp = v.sbp > 140 ? v.sbp + 4 : v.sbp - 6;
+                v.dbp -= 3;
+                if (c === CASES.sepsis) v.temp += 0.1;
+                st.status = "Worsening";
+                return c.worse[st.turn % c.worse.length];
+              }
+              st.status = "Stable";
+              return null;
+            }
+            st.calm = Math.max(
+              5,
+              Math.min(
+                100,
+                st.calm + (newIds.length ? 22 * newIds.length : -8),
+              ),
+            );
+            return null;
+          }
+          async function send(t) {
+            if (busy || !t.trim()) return;
+            busy = true;
+            add("s", t);
+            st.log.push({ role: "student", text: t });
+            inp.value = "";
+            let reply,
+              ids = [];
+            try {
+              const r = await api("patient", {
+                kind,
+                worsening: kind === "clinical" && st.status === "Worsening",
+                done: [...st.done],
+                log: st.log,
+                case: {
+                  name: c.name,
+                  title: c.title,
+                  setting: c.setting || "",
+                  actions: c.actions.map((a) => ({
+                    id: a.id,
+                    label: a.label,
+                    say: a.say,
+                  })),
+                },
+              });
+              reply = String(r.reply || "");
+              ids = (r.actions || []).filter((id) =>
+                c.actions.some((a) => a.id === id),
+              );
+            } catch (e) {
+              const lo = t.toLowerCase();
+              const m = c.actions.filter((a) =>
+                a.kw.some((k) => lo.includes(k)),
+              );
+              ids = m.map((a) => a.id);
+              reply = m.length
+                ? m.map((a) => a.say).join(" ")
+                : kind === "clinical"
+                  ? "I don't know... I just feel really unwell."
+                  : "*doesn't respond, looking away*";
+            }
+            ids = ids.filter((id) => !st.done.has(id));
+            const w = tick(ids);
+            say(w && !reply.includes(w) ? reply + " " + w : reply);
+            draw();
+            lastSession = {
+              kind,
+              c,
+              done: new Set(st.done),
+              log: st.log.slice(),
+              v: { ...st.v },
+              status: st.status,
+              calm: st.calm,
+            };
+            renderReport();
+            busy = false;
+          }
+          q("form").onsubmit = (e) => {
+            e.preventDefault();
+            send(inp.value);
+          };
+          q(".rst").onclick = start;
+          pick.onchange = start;
+          inp.onfocus = () => (activeInput = inp);
+          mic.onclick = () => toggleMic(mic, inp);
+          root.setCase = (k) => {
+            pick.value = k;
+            start();
+          };
+          root.mic = mic;
+          start();
+          return root;
+        }
+        function toggleMic(btn, target) {
+          if (!DICT) return;
+          if (btn.getAttribute("aria-pressed") === "true") {
+            DICT.stop().catch(() => {});
+            return;
+          }
+          activeInput = target;
+          DICT.start().catch(() => {});
+        }
+        const chatP = makeChat($("#chatPatient"), "clinical"),
+          chatC = makeChat($("#chatComm"), "comm");
+
+        // ---------- assessment ----------
+        function renderReport() {
+          const R = $("#repCard");
+          if (!lastSession) {
+            R.innerHTML =
+              '<h3>Session report</h3><p class="mute">No session yet. Open Virtual patients or Communication and talk to a patient.</p>';
+            return;
+          }
+          const s = lastSession,
+            n = s.c.actions.length,
+            d = s.c.actions.filter((a) => s.done.has(a.id)).length,
+            pct = Math.round((d / n) * 100);
+          const crit = s.c.critical || [];
+          const missedCrit = crit.filter((id) => !s.done.has(id));
+          R.innerHTML = `<div class="row" style="justify-content:space-between;align-items:flex-end"><div><h3>${esc(s.c.title)}</h3><p class="mute" style="margin:4px 0 0">${esc(s.c.name)} · ${s.log.filter((m) => m.role === "student").length} student responses</p></div><div class="score">${pct}%</div></div>
+ <ul class="steps">${s.c.actions
+   .map((a) => {
+     const y = s.done.has(a.id);
+     return `<li><span class="t ${y ? "y" : "n"}">${y ? "✓" : "!"}</span><span>${esc(a.label)}${crit.includes(a.id) ? " <b>(critical)</b>" : ""}</span></li>`;
+   })
+   .join("")}</ul>
+ <p style="margin:0">${missedCrit.length ? `<b style="color:var(--coral)">Instructor flag:</b> critical step missed. Review with the student before the next shift.` : '<b style="color:var(--ok)">No instructor flag.</b> All critical steps completed.'}</p>`;
+        }
+        $("#fbBtn").onclick = async () => {
+          const o = $("#fbOut");
+          if (!lastSession) {
+            o.textContent = "Run a session first.";
+            return;
+          }
+          const s = lastSession;
+          o.textContent = "Writing feedback...";
+          const missed = s.c.actions
+              .filter((a) => !s.done.has(a.id))
+              .map((a) => a.label),
+            did = s.c.actions
+              .filter((a) => s.done.has(a.id))
+              .map((a) => a.label);
+          try {
+            o.textContent = await write({
+              task: "feedback",
+              title: s.c.title,
+              did,
+              missed,
+              log: s.log,
+            });
+          } catch (e) {
+            o.textContent = `What went well: ${did.length ? did.join("; ") + "." : "You engaged with the patient."}\n\nTo improve: ${missed.length ? missed.join("; ") + "." : "Nothing critical was missed."}\n\nPractise next: repeat this case and aim to complete every critical step within your first three responses.`;
+          }
+        };
+        $("#fbCopy").onclick = () => {
+          const t = $("#repCard").innerText + "\n\n" + $("#fbOut").textContent;
+          navigator.clipboard.writeText(t).then(
+            () => {
+              $("#fbCopy").textContent = "Copied";
+            },
+            () => {},
+          );
+        };
+
+        // ---------- scenario generator ----------
+        $("#gBtn").onclick = async () => {
+          const topic =
+              $("#gTopic").value.trim() || "Post-operative hemorrhage",
+            set = $("#gSet").value,
+            lvl = $("#gLvl").value,
+            o = $("#gOut"),
+            msg = $("#gMsg");
+          msg.textContent = "Generating...";
+          $("#gBtn").disabled = true;
+          let g;
+          try {
+            g = await api("scenario", { topic, setting: set, level: lvl });
+          } catch (e) {
+            g = {
+              title: topic,
+              patient: "Alex Morgan, 61",
+              history: `Admitted to the ${set.toLowerCase()} earlier today. Presenting concern related to ${topic.toLowerCase()}.`,
+              opening: "I don't feel right... something's wrong.",
+              vitals: {
+                hr: 118,
+                sbp: 96,
+                dbp: 58,
+                rr: 24,
+                spo2: 93,
+                temp: 37.2,
+              },
+              actions: [
+                {
+                  label: "Took a full set of vital signs",
+                  say: "My heart is pounding.",
+                  critical: true,
+                },
+                {
+                  label: "Performed a focused assessment",
+                  say: "It's getting worse, here.",
+                  critical: false,
+                },
+                {
+                  label: "Escalated to the physician using SBAR",
+                  say: "Thank you for getting help.",
+                  critical: true,
+                },
+                {
+                  label: "Explained the plan to the patient",
+                  say: "Okay, I understand.",
+                  critical: false,
+                },
+              ],
+              debrief: [
+                "What were the earliest warning signs?",
+                "When should you have escalated, and why?",
+                "How did you keep the patient informed?",
+              ],
+            };
+          }
+          msg.textContent = "";
+          $("#gBtn").disabled = false;
+          const v = g.vitals || {};
+          o.hidden = false;
+          o.innerHTML = `<h3>${esc(g.title)}</h3><p class="mute" style="margin:0">${esc(lvl)} · ${esc(set)} · AI draft for instructor approval</p><dl><dt>Patient</dt><dd>${esc(g.patient)}</dd><dt>History</dt><dd>${esc(g.history)}</dd><dt>Opening line</dt><dd>“${esc(g.opening)}”</dd><dt>Vitals</dt><dd>HR ${esc(v.hr)} · BP ${esc(v.sbp)}/${esc(v.dbp)} · RR ${esc(v.rr)} · SpO₂ ${esc(v.spo2)}% · Temp ${esc(v.temp)} °C</dd>
+ <dt>Expected actions</dt><dd><ol style="margin:0;padding-left:20px">${(g.actions || []).map((a) => `<li>${esc(a.label)}${a.critical ? " <b>(critical)</b>" : ""}</li>`).join("")}</ol></dd><dt>Debrief</dt><dd><ol style="margin:0;padding-left:20px">${(g.debrief || []).map((d) => `<li>${esc(d)}</li>`).join("")}</ol></dd></dl><button class="pri" id="gUse">Approve and add to virtual patients</button>`;
+          $("#gUse").onclick = () => {
+            const key = "gen" + Date.now(),
+              acts = (g.actions || []).map((a, i) => ({
+                id: "a" + i,
+                label: String(a.label),
+                say: String(a.say || "Okay."),
+                kw: String(a.label)
+                  .toLowerCase()
+                  .split(/\W+/)
+                  .filter((w) => w.length > 4),
+              }));
+            const cs = {
+              title: String(g.title),
+              name: String(g.patient),
+              setting: set,
+              open: String(g.opening),
+              v: {
+                hr: +v.hr || 100,
+                sbp: +v.sbp || 110,
+                dbp: +v.dbp || 70,
+                rr: +v.rr || 20,
+                spo2: +v.spo2 || 95,
+                temp: +v.temp || 37,
+              },
+              critical: acts
+                .filter((a, i) => (g.actions[i] || {}).critical)
+                .map((a) => a.id)
+                .slice(0, 2),
+              actions: acts,
+              worse: (g.worse && g.worse.length
+                ? g.worse
+                : ["I feel worse...", "Something's really wrong."]
+              ).map(String),
+            };
+            addCase(key, cs);
+            api("cases", { key, case: cs }).catch(() => {});
+            chatP.setCase(key);
+            location.hash = "patient";
+          };
+        };
+
+        function addCase(key, cs) {
+          CASES[key] = cs;
+          const op = document.createElement("option");
+          op.value = key;
+          op.textContent = cs.title;
+          $("#chatPatient .pick").append(op);
+        }
+        // load scenarios the instructor approved before, and show whether the AI is connected
+        fetch("/api/cases")
+          .then((r) => r.json())
+          .then((all) =>
+            Object.entries(all).forEach(([k, cs]) => addCase(k, cs)),
+          )
+          .catch(() => {});
+        fetch("/api/health")
+          .then((r) => r.json())
+          .then((h) => {
+            const p = $("#aiPill");
+            p.className = "aipill " + (h.live ? "on" : "off");
+            p.textContent = h.live
+              ? "AI connected · " + h.model
+              : "Offline · keyword mode";
+          })
+          .catch(() => {
+            const p = $("#aiPill");
+            p.className = "aipill off";
+            p.textContent = "Offline · keyword mode";
+          });
+
+        // ---------- learning + analytics + admin ----------
+        const cls = (x) => (x < 60 ? "lo" : x < 70 ? "mid" : "");
+        const barRows = (names, vals) =>
+          names
+            .map(
+              (n, i) =>
+                `<div class="bar"><span>${esc(n)}</span><div class="tr"><i class="${cls(vals[i])}" style="width:${vals[i]}%"></i></div><b>${vals[i]}</b></div>`,
+            )
+            .join("");
+        const opts = STU.map(
+          (s, i) => `<option value="${i}">${esc(s.n)}</option>`,
+        ).join("");
+        $("#lStu").innerHTML = opts;
+        $("#eStu").innerHTML = opts;
+        function learn() {
+          const s = STU[$("#lStu").value];
+          $("#lBars").innerHTML = barRows(COMP, s.s);
+          $("#lOut").hidden = true;
+          const weak = COMP.map((c, i) => [c, s.s[i]])
+            .sort((a, b) => a[1] - b[1])
+            .slice(0, 2);
+          $("#lRecs").innerHTML = weak
+            .map(
+              ([c, v]) =>
+                `<div class="rec"><b>${esc(c)}</b> <span class="mute">· ${v}%</span><div>${esc(REC[c])}</div>${c === "Recognising deterioration" ? '<button style="margin-top:8px" data-go="sepsis">Start this case</button>' : c === "Communication" ? '<button style="margin-top:8px" data-go="anxious">Start this case</button>' : ""}</div>`,
+            )
+            .join("");
+        }
+        $("#lStu").onchange = learn;
+        $("#lRecs").onclick = (e) => {
+          const k = e.target.dataset.go;
+          if (!k) return;
+          if (CASES[k]) {
+            chatP.setCase(k);
+            location.hash = "patient";
+          } else {
+            chatC.setCase(k);
+            location.hash = "communication";
+          }
+        };
+        $("#lPlan").onclick = async () => {
+          const s = STU[$("#lStu").value],
+            o = $("#lOut");
+          o.hidden = false;
+          o.textContent = "Writing plan...";
+          const sc = COMP.map((c, i) => `${c}: ${s.s[i]}%`).join(", ");
+          try {
+            o.textContent = await write({
+              task: "plan",
+              name: s.n,
+              scores: Object.fromEntries(COMP.map((c, i) => [c, s.s[i]])),
+            });
+          } catch (e) {
+            const w = COMP.map((c, i) => [c, s.s[i]]).sort(
+              (a, b) => a[1] - b[1],
+            );
+            o.textContent = `- Mon: ${REC[w[0][0]]}\n- Wed: ${REC[w[1][0]]}\n- Fri: repeat the first case and aim for every critical step\n- Before next shift: review the instructor's feedback on ${w[0][0].toLowerCase()}`;
+          }
+        };
+        function analytics() {
+          const avg = COMP.map((c, i) =>
+            Math.round(STU.reduce((t, s) => t + s.s[i], 0) / STU.length),
+          );
+          const order = avg.map((v, i) => i).sort((a, b) => avg[a] - avg[b]);
+          $("#aBars").innerHTML = barRows(
+            order.map((i) => COMP[i]),
+            order.map((i) => avg[i]),
+          );
+          const lo = order[0],
+            who = STU.filter((s) => s.s[lo] < 60).map((s) => s.n.split(" ")[0]);
+          $("#aFocus").textContent =
+            `${COMP[lo]} (class average ${avg[lo]}%). ${who.length} of 8 students are below 60%: ${who.join(", ")}.`;
+          const col = (x) =>
+            x < 60 ? "var(--coral)" : x < 70 ? "var(--warn)" : "var(--teal)";
+          $("#aHeat").innerHTML =
+            `<thead><tr><th>Student</th>${COMP.map((c) => `<th>${esc(c.split(" ")[0])}</th>`).join("")}</tr></thead><tbody>${STU.map((s) => `<tr><td>${esc(s.n)}</td>${s.s.map((x) => `<td class="c" style="color:${col(x)}">${x}</td>`).join("")}</tr>`).join("")}</tbody>`;
+        }
+        function admin() {
+          $("#pTab").innerHTML =
+            `<thead><tr><th>Student</th><th>Unit</th><th>Hours</th><th>Progress</th></tr></thead><tbody>${STU.map((s) => `<tr><td>${esc(s.n)}</td><td>${esc(s.unit)}</td><td style="white-space:nowrap">${s.h} / 120</td><td><div class="prog"><i style="width:${Math.round((s.h / 120) * 100)}%"></i></div></td></tr>`).join("")}</tbody>`;
+        }
+        $("#eBtn").onclick = async () => {
+          const s = STU[$("#eStu").value],
+            notes = $("#eNotes").value.trim(),
+            o = $("#eOut");
+          o.value = "Drafting...";
+          try {
+            o.value = await write({ task: "evaluation", name: s.n, notes });
+          } catch (e) {
+            o.value = `Student: ${s.n}\nUnit: ${s.unit}\n\nStrengths:\n${
+              notes
+                .split(/[.;]/)
+                .filter((x) => /good|well|strong|great/i.test(x))
+                .map((x) => "- " + x.trim())
+                .join("\n") || "- See notes."
+            }\n\nAreas for improvement:\n${
+              notes
+                .split(/[.;]/)
+                .filter((x) => /slow|need|missed|late|reminder|forgot/i.test(x))
+                .map((x) => "- " + x.trim())
+                .join("\n") || "- See notes."
+            }\n\nGoal for next shift:\n- Address the first area for improvement, observed by the instructor.\n\nDraft for instructor review and signature.`;
+          }
+        };
+        $("#eCopy").onclick = () =>
+          navigator.clipboard.writeText($("#eOut").value).then(
+            () => {
+              $("#eCopy").textContent = "Copied";
+            },
+            () => {},
+          );
+        $("#eMic").onclick = () => toggleMic($("#eMic"), $("#eNotes"));
+        $("#sBtn").onclick = async () => {
+          const o = $("#sOut");
+          o.hidden = false;
+          o.textContent = "Summarising...";
+          const data = STU.map(
+            (s) =>
+              `${s.n} (${s.unit}, ${s.h}/120 h): ` +
+              COMP.map((c, i) => `${c} ${s.s[i]}`).join(", "),
+          ).join("\n");
+          try {
+            o.textContent = await write({ task: "summary", data });
+          } catch (e) {
+            const behind = STU.filter((s) => s.h < 80).map((s) => s.n);
+            o.textContent = `Average placement hours: ${Math.round(STU.reduce((t, s) => t + s.h, 0) / 8)} of 120. Behind on hours: ${behind.join(", ") || "none"}. Main class-wide weakness: ${$("#aFocus").textContent}`;
+          }
+        };
+
+        // ---------- routing + mode ----------
+        const views = [...document.querySelectorAll("section[data-view]")],
+          links = [...document.querySelectorAll("#nav a")];
+        function route() {
+          const h = location.hash.slice(1),
+            v = views.some((s) => s.dataset.view === h) ? h : "patient";
+          views.forEach((s) => s.classList.toggle("on", s.dataset.view === v));
+          links.forEach((a) => a.classList.toggle("on", a.hash === "#" + v));
+          if (v === "assessment") renderReport();
+        }
+        addEventListener("hashchange", route);
+        learn();
+        analytics();
+        admin();
+        renderReport();
+        route();
+        function webDict() {
+          const R = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!R) return null;
+          let r = null,
+            st = () => {},
+            fin = () => {};
+          return {
+            start() {
+              try {
+                r = new R();
+                r.lang = "en-CA";
+                r.interimResults = false;
+                r.onresult = (e) => {
+                  for (const x of e.results)
+                    if (x.isFinal) fin({ text: x[0].transcript });
+                };
+                r.onstart = () => st({ state: "listening" });
+                r.onend = () => st({ state: "idle" });
+                r.onerror = () => st({ state: "idle" });
+                r.start();
+              } catch (e) {}
+              return Promise.resolve();
+            },
+            stop() {
+              try {
+                r && r.stop();
+              } catch (e) {}
+              return Promise.resolve();
+            },
+            onState(f) {
+              st = f;
+            },
+            onFinal(f) {
+              fin = f;
+            },
+          };
+        }
+        function webTTS() {
+          if (!window.speechSynthesis) return null;
+          return {
+            speak: (t) =>
+              new Promise((res) => {
+                const u = new SpeechSynthesisUtterance(t);
+                u.onend = res;
+                u.onerror = res;
+                speechSynthesis.cancel();
+                speechSynthesis.speak(u);
+              }),
+          };
+        }
+        TTS = webTTS();
+        if (!TTS)
+          document
+            .querySelectorAll(".spk")
+            .forEach((x) => (x.closest("label").hidden = true));
+        {
+          const d = webDict();
+          DICT = d;
+          if (d) {
+            const mics = [chatP.mic, chatC.mic, $("#eMic")];
+            mics.forEach((m) => (m.hidden = false));
+            d.onState(({ state }) => {
+              const on = state === "listening";
+              mics.forEach((m) =>
+                m.setAttribute(
+                  "aria-pressed",
+                  on &&
+                    activeInput &&
+                    m ===
+                      (activeInput === $("#eNotes")
+                        ? $("#eMic")
+                        : activeInput.closest("form")?.querySelector(".mic")),
+                ),
+              );
+            });
+            d.onFinal(({ text }) => {
+              if (!activeInput) return;
+              activeInput.value =
+                (activeInput.value ? activeInput.value + " " : "") + text;
+            });
+          }
+        }
+      }
+    </script>
+  </body>
+</html>
